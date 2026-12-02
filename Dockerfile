@@ -14,10 +14,10 @@ WORKDIR /app
 FROM base AS tooling
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci && npm cache clean --force
 
 COPY prisma ./prisma
-COPY prisma.config.mjs tsconfig.prisma.json ./
+COPY prisma.config.mjs tsconfig.prisma.json ./  
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts

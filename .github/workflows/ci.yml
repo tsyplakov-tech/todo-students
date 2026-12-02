@@ -42,6 +42,11 @@ jobs:
           npm test
           npm audit --omit=dev --audit-level=high
 
+      - name: Clean old Docker build cache
+        shell: bash
+        run: |
+          docker builder prune -af --filter "until=24h"
+          df -h
       - name: Build Docker images
         shell: bash
         run: |
@@ -71,6 +76,12 @@ jobs:
           PORT: ${{ vars.PORT || '3000' }}
           DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'infrastructure' }}
         run: bash .github/scripts/check-runtime.sh todo-students:ci
+      - name: Cleanup tooling image
+        if: always()
+        shell: bash
+        run: |
+          docker image rm todo-students:tooling || true
+          docker image prune -f
 
       - uses: actions/upload-artifact@v4
         with:
