@@ -83,6 +83,19 @@ jobs:
           docker image rm todo-students:tooling || true
           docker image prune -f
 
+      - name: Deploy application
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+          MOODLE_LOGIN: ${{ secrets.MOODLE_LOGIN }}
+          MOODLE_FULL_NAME: ${{ secrets.MOODLE_FULL_NAME }}
+          PORT: ${{ vars.PORT || '3002' }}
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'infrastructure' }}
+        run: |
+          docker compose -p todo-students up -d --no-build --force-recreate app
+          docker compose -p todo-students ps
+      
       - uses: actions/upload-artifact@v4
         with:
           name: todo-students-node-24
