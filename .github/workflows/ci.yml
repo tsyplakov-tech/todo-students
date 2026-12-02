@@ -13,14 +13,18 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: self-hosted
     timeout-minutes: 15
+
     concurrency:
       group: todo-students-runtime
       cancel-in-progress: false
+
     env:
       CHECKPOINT_DISABLE: '1'
       PRISMA_HIDE_UPDATE_MESSAGE: '1'
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -38,11 +42,24 @@ jobs:
           npm test
           npm audit --omit=dev --audit-level=high
 
-      - name: Build Docker image
+      - name: Build Docker images
         shell: bash
         run: |
           docker compose --env-file .env.example config --quiet
+          docker build --target tooling --tag todo-students:tooling .
           docker build --target runtime --tag todo-students:ci .
+
+      - name: Apply database migrations
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'infrastructure' }}
+        run: |
+          docker run --rm \
+            --network "$DOCKER_NETWORK" \
+            --env DATABASE_URL \
+            todo-students:tooling \
+            npx --no-install prisma migrate deploy
 
       - name: Verify application and PostgreSQL
         env:
@@ -52,7 +69,7 @@ jobs:
           MOODLE_FULL_NAME: ${{ secrets.MOODLE_FULL_NAME }}
           HOST: ${{ vars.HOST || '127.0.0.1' }}
           PORT: ${{ vars.PORT || '3000' }}
-          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK }}
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'infrastructure' }}
         run: bash .github/scripts/check-runtime.sh todo-students:ci
 
       - uses: actions/upload-artifact@v4
